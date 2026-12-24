@@ -118,8 +118,10 @@ High-risk config contracts:
   wait timeout cannot cancel libc, NSS, or system DNS resolution, so at most two
   one-shot resolver threads may outlive the startup wait.
 - Forwarded third-party logs must not expose credentials. TiKV filters
-  Debug/Trace records from the affected legacy `azure_core` transport until
-  an SDK upgrade, patch, or logging fix replaces that temporary mitigation.
+  Debug/Trace records from the legacy `azure_core` transport and Error records
+  from `azure_identity::federated_credentials_flow`, which log the entire
+  failed token response. The separate status-only Debug record is retained.
+  Recheck both filters when upgrading or patching the Azure SDK.
 - Service pause/resume must stay consistent with the small control plane in
   `components/service`.
 

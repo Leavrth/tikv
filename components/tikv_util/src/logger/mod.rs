@@ -47,6 +47,11 @@ fn should_emit_log(module: &str, level: Level, disabled_targets: &[String]) -> b
     if is_azure_core && matches!(level, Level::Debug | Level::Trace) {
         return false;
     }
+    // azure_identity 0.18.1 logs the entire failed token response at Error.
+    // Keep the separate status-only Debug record and other identity modules.
+    if level == Level::Error && module == "azure_identity::federated_credentials_flow" {
+        return false;
+    }
     if disabled_targets.is_empty() {
         return true;
     }
@@ -749,6 +754,18 @@ mod tests {
         fn flush(&mut self) -> io::Result<()> {
             self.0.lock().unwrap().flush()
         }
+    }
+
+    #[test]
+    fn test_filter_azure_federated_token_response() {
+        let module = "azure_identity::federated_credentials_flow";
+        assert!(!should_emit_log(module, Level::Error, &[]));
+        assert!(should_emit_log(module, Level::Debug, &[]));
+        assert!(should_emit_log(
+            "azure_identity::token_credentials",
+            Level::Error,
+            &[]
+        ));
     }
 
     #[test]
